@@ -1115,7 +1115,8 @@
       "note": "主餐 + 中杯 $38 飲料 + 中薯，套餐價 = 主餐單點 + $70（折 $18）",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular"
     },
     {
       "id": "value-meal-b",
@@ -1172,7 +1173,8 @@
       "note": "主餐 + 中杯 $38 飲料 + 四季沙拉（大），套餐價 = 主餐單點 + $75（折 $18）",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular"
     },
     {
       "id": "value-meal-c",
@@ -1229,7 +1231,8 @@
       "note": "主餐 + 中杯 $38 飲料 + 麥脆鷄腿 1 塊，套餐價 = 主餐單點 + $89（折 $17）",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular"
     },
     {
       "id": "value-meal-d",
@@ -1292,7 +1295,8 @@
       "note": "主餐 + 中杯 $38 飲料 + 小薯 + OREO 冰炫風，套餐價 = 主餐單點 + $104（折 $33）",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular"
     },
     {
       "id": "value-meal-e",
@@ -1355,7 +1359,8 @@
       "note": "主餐 + 中杯 $38 飲料 + 小薯 + 6 塊麥克鷄塊，套餐價 = 主餐單點 + $104（折 $42）",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular"
     },
     {
       "id": "value-meal-seaweed",
@@ -1412,7 +1417,9 @@
       "note": "主餐 + 中杯 $38 飲料 + 海苔風味搖搖薯條，套餐價 = 主餐單點 + $86（折 $21）",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular",
+      "period": true
     },
     {
       "id": "one-plus-one-50",
@@ -1450,7 +1457,8 @@
       "note": "紅區任選一個 + 白區飲料任選一個；10:30 至凌晨供應",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular"
     },
     {
       "id": "one-plus-one-69",
@@ -1486,7 +1494,8 @@
       "note": "紅區任選一個 + 白區飲料任選一個；10:30 至凌晨供應",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular"
     },
     {
       "id": "sweet-card",
@@ -1590,7 +1599,8 @@
       "note": "早餐主餐 + 中杯 $38 飲料 + 薯餅（折 $30）；早餐時段",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "breakfast"
     },
     {
       "id": "breakfast-nuggets",
@@ -1636,7 +1646,8 @@
       "note": "早餐主餐 + 中杯 $38 飲料 + 4 塊麥克鷄塊（折 $21）；早餐時段",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "breakfast"
     },
     {
       "id": "breakfast-americano",
@@ -1675,7 +1686,8 @@
       "note": "早餐主餐 + 經典美式咖啡（折 $15）；早餐時段",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "breakfast"
     },
     {
       "id": "breakfast-drink",
@@ -1716,7 +1728,8 @@
       "note": "早餐主餐 + 中杯 $38 飲料（折 $13）；早餐時段",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "breakfast"
     },
     {
       "id": "breakfast-avocado",
@@ -1755,7 +1768,9 @@
       "note": "酪梨醬滿福系列 + 中杯 $38 飲料 + 薯餅（折 $30）",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "breakfast",
+      "period": true
     },
     {
       "id": "truffle-combo",
@@ -1794,7 +1809,9 @@
       "note": "松露黑堡系列 + 中杯 $38 飲料 + 中薯（折 $18）",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular",
+      "period": true
     },
     {
       "id": "truffle-share-box",
@@ -1827,7 +1844,10 @@
       "note": "金薯松露黑堡 2 份 + 20 塊麥克鷄塊 + 大薯",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular",
+      "period": true,
+      "bulk": true
     },
     {
       "id": "halloween-ice",
@@ -1869,7 +1889,9 @@
       "note": "",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular",
+      "period": true
     },
     {
       "id": "halloween-pie",
@@ -1911,7 +1933,9 @@
       "note": "",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular",
+      "period": true
     },
     {
       "id": "share-nuggets-20-seaweed",
@@ -1937,7 +1961,10 @@
       "note": "",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular",
+      "period": true,
+      "bulk": true
     },
     {
       "id": "share-nuggets-30-seaweed",
@@ -1963,7 +1990,10 @@
       "note": "",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular",
+      "period": true,
+      "bulk": true
     },
     {
       "id": "share-wings-seaweed",
@@ -1989,7 +2019,10 @@
       "note": "",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular",
+      "period": true,
+      "bulk": true
     },
     {
       "id": "share-nuggets-20",
@@ -2015,7 +2048,9 @@
       "note": "",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular",
+      "bulk": true
     },
     {
       "id": "share-nuggets-30",
@@ -2041,7 +2076,9 @@
       "note": "",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular",
+      "bulk": true
     },
     {
       "id": "share-wings",
@@ -2067,7 +2104,9 @@
       "note": "",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular",
+      "bulk": true
     },
     {
       "id": "share-crispy",
@@ -2093,7 +2132,9 @@
       "note": "",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular",
+      "bulk": true
     },
     {
       "id": "share-nuggets-crispy",
@@ -2125,7 +2166,9 @@
       "note": "",
       "source": "組合規則：麥當勞官網餐點注意事項（2026-11-18 查）；內容與金額經速速湊彙整（它註明取自官方公告與多家菜單，未逐筆標來源與日期）",
       "asOf": null,
-      "verified": false
+      "verified": false,
+      "time": "regular",
+      "bulk": true
     },
     {
       "id": "line-gold-americano-3for3",
@@ -2146,7 +2189,12 @@
       "note": "付 3 杯的錢拿 6 杯；需在 LINE 隨買店取購買",
       "source": "蘋果仁 2026 麥當勞 11 月優惠整理",
       "asOf": "2026-11-11",
-      "verified": false
+      "verified": false,
+      "period": true,
+      "bulk": true,
+      "requires": [
+        "line"
+      ]
     },
     {
       "id": "line-caramel-6for2",
@@ -2166,7 +2214,12 @@
       "note": "付 6 杯的錢拿 8 杯；需在 LINE 隨買店取購買",
       "source": "蘋果仁 2026 麥當勞 11 月優惠整理",
       "asOf": "2026-11-11",
-      "verified": false
+      "verified": false,
+      "period": true,
+      "bulk": true,
+      "requires": [
+        "line"
+      ]
     },
     {
       "id": "anniv-wings-bogo",
@@ -2186,7 +2239,8 @@
       "note": "週年慶優惠券每週換品項，實際以 APP 為準",
       "source": "麥當勞官網 APP 回饋頁、蘋果仁 2026 麥當勞 11 月優惠整理",
       "asOf": "2026-11-11",
-      "verified": false
+      "verified": false,
+      "period": true
     },
     {
       "id": "anniv-hashbrown-bogo",
@@ -2206,7 +2260,8 @@
       "note": "週年慶優惠券每週換品項，實際以 APP 為準",
       "source": "麥當勞官網 APP 回饋頁、蘋果仁 2026 麥當勞 11 月優惠整理",
       "asOf": "2026-11-11",
-      "verified": false
+      "verified": false,
+      "period": true
     },
     {
       "id": "anniv-meal-fries",
@@ -2269,7 +2324,9 @@
       "note": "以 A 經典配餐估算再多送一份中薯；實際券面以 APP 為準",
       "source": "麥當勞官網 APP 回饋頁、蘋果仁 2026 麥當勞 11 月優惠整理",
       "asOf": "2026-11-11",
-      "verified": false
+      "verified": false,
+      "time": "regular",
+      "period": true
     }
   ],
   "redemptions": [

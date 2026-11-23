@@ -44,6 +44,11 @@ export type Group = string[] | { ids: string[]; qty?: number };
 interface DealBase extends Dated {
   id: string;
   name: string;
+  // 使用條件，判斷「平常會不會這樣點」
+  time?: 'breakfast' | 'regular';
+  bulk?: boolean;
+  requires?: string[];
+  period?: boolean;
 }
 
 export interface BundleDeal extends DealBase {
@@ -101,3 +106,14 @@ export interface OfferData {
 
 export type Cart = Record<string, number>;
 export type Balances = Record<string, number>;
+
+// 使用者的習慣：哪些優惠算進「價值」、哪些能拿來推薦點法
+export interface Profile {
+  time: 'any' | 'breakfast' | 'regular';
+  // 會用的管道，例如 line（LINE 隨買店取）
+  channels: Record<string, boolean>;
+  // 願意一次買很多（分享盒、買 6 送 2）
+  bulk: boolean;
+  // everyday：只看常駐優惠；current：含目前的期間活動（含點數折扣）
+  baseline: 'everyday' | 'current';
+}

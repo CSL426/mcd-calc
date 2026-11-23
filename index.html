@@ -24,6 +24,26 @@
         <span>以哪天計算</span>
         <input type="date" id="ctl-date" />
       </label>
+      <div class="field">
+        <span id="lbl-time">時段</span>
+        <div class="seg" id="ctl-time" role="radiogroup" aria-labelledby="lbl-time">
+          <button type="button" role="radio" data-value="any" aria-checked="true">都算</button>
+          <button type="button" role="radio" data-value="breakfast" aria-checked="false">早餐</button>
+          <button type="button" role="radio" data-value="regular" aria-checked="false">正餐</button>
+        </div>
+      </div>
+      <div class="field">
+        <span id="lbl-baseline">價值基準</span>
+        <div class="seg" id="ctl-baseline" role="radiogroup" aria-labelledby="lbl-baseline">
+          <button type="button" role="radio" data-value="everyday" aria-checked="true">只看常駐</button>
+          <button type="button" role="radio" data-value="current" aria-checked="false">含目前活動</button>
+        </div>
+      </div>
+      <fieldset class="field habits">
+        <legend>我會用</legend>
+        <label class="check"><input type="checkbox" id="ctl-bulk" /><span>分享盒、一次買很多</span></label>
+        <label class="check"><input type="checkbox" id="ctl-line" /><span>LINE 隨買店取</span></label>
+      </fieldset>
       <label class="check">
         <input type="checkbox" id="ctl-inactive" />
         <span>現金優惠也列出已結束、未開始的</span>
@@ -85,7 +105,7 @@
       <section aria-labelledby="h-deals">
         <div class="section-head">
           <h2 id="h-deals">現金優惠</h2>
-          <p>套餐、1+1、甜心卡、分享盒與期間限定的買幾送幾。有效期間內，它們會壓低品項的「最便宜現金價」，點數的實際價值跟著變低。</p>
+          <p>套餐、1+1、甜心卡、分享盒與期間限定的買幾送幾。標著「不算進價值」的是你目前設定下平常不會點的，不會拿來反推品項價值。</p>
         </div>
         <div class="deals" id="deals"></div>
       </section>
@@ -93,12 +113,12 @@
       <section aria-labelledby="h-items">
         <div class="section-head">
           <h2 id="h-items">品項價格</h2>
-          <p>牌價與目前最便宜的現金取得方式。</p>
+          <p>牌價，以及用常駐搭配反推出來的實際價值。</p>
         </div>
         <div class="table-wrap">
           <table class="items">
             <thead>
-              <tr><th scope="col">品項</th><th scope="col" class="num">牌價</th><th scope="col" class="num">最便宜現金價</th><th scope="col">資料</th></tr>
+              <tr><th scope="col">品項</th><th scope="col" class="num">牌價</th><th scope="col" class="num">反推價值</th><th scope="col">資料</th></tr>
             </thead>
             <tbody id="items"></tbody>
           </table>
@@ -130,13 +150,21 @@
         <dd>（品項牌價 − 要另外付的現金）÷ 點數</dd>
         <dt>每點價值（實際）</dt>
         <dd>
-          把牌價換成「最便宜現金價」，並假設已經有甜心卡。每個有效優惠的實付金額拆給裡面的品項：
-          同一類的（大薯配小薯、不同塊數的鷄塊）照份量拆，不同類的照牌價拆；每個品項取對自己最有利的搭配。
+          把牌價換成「反推價值」，並假設已經有甜心卡。每個優惠的每種拿法都是一條式子：
+          拿到的東西價值加總 ≤ 實付。先用「同一樣東西買一送一」定出錨點（中杯飲料 $19），
+          再讓其他品項的價值一起往上漲，哪條式子先滿就停在那裡——等於拿已知的價值去扣其他優惠反推，
+          而且所有優惠同時成立。小份的價值不會超過大份。
         </dd>
         <dt>回饋率</dt>
         <dd>實際每點價值 × 每元可得點數。拿來比較不同點數，數字越高越划算。</dd>
+        <dt>哪些優惠算進價值</dt>
+        <dd>
+          只算你平常真的會點的：時段要符合；分享盒、買 6 送 2 這種一次買很多的，和 LINE 隨買店取，
+          要在「我會用」打勾才算。價值基準選「只看常駐」時，期間活動和點數折扣都不算。
+          點餐推薦不受這些限制，真的點到那麼多就會用上。
+        </dd>
         <dt>點數折扣</dt>
-        <dd>期間內的兌換折扣（例如週年慶 8 折）直接乘在所需點數上。</dd>
+        <dd>價值基準選「含目前活動」時，期間內的兌換折扣（例如週年慶 8 折）乘在所需點數上。</dd>
         <dt>資料日期</dt>
         <dd>每筆資料標的是來源本身的日期，不是抓取日；來源沒寫日期就標「不明」。</dd>
       </dl>

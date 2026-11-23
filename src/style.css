@@ -451,3 +451,30 @@ main section { margin-top: var(--space-12); }
   .steps li { grid-template-columns: minmax(0, 1fr) auto; }
   .steps .what { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* ── 使用習慣設定 ── */
+.controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); align-items: end; }
+.controls .field { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.controls .field > span, .controls legend { font-size: 0.8rem; color: var(--color-ink-2); }
+.controls .seg { align-self: flex-start; }
+.habits { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.habits legend { padding: 0; margin-bottom: var(--space-1); width: 100%; }
+.chip-off { border-color: var(--color-ink-2); background: var(--color-paper-2); color: var(--color-ink-2); text-decoration: line-through; }
+
+/* ── 長品名不跑版：任何文字容器都能在字中間換行，格線欄位允許縮到 0 ── */
+.chip { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
+.name, .detail, .deal h3, .deal-items, .note, .cart-name, .tile-name,
+.steps .how, .steps .what, .items tbody th, .promo b, .promo span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.what, .figure, .cart li > *, .steps li > *, .deal > * { min-width: 0; }
+.tile { min-width: 0; }
+.tile-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.small { white-space: normal; }
+.deal-items { max-height: 9.5rem; overflow-y: auto; }

@@ -1,7 +1,8 @@
 import './style.css';
 
 import {
-  bestCashPrices,
+  DEFAULT_PROFILE,
+  dealAllowed,
   dealSummary,
   entryStatus,
   isUsable,
@@ -9,15 +10,17 @@ import {
   normalizeGroup,
   planOrder,
   rankRedemptions,
+  solveValues,
   todayIn,
   validateData,
 } from './calc';
 import type { ItemMap, Plan, Status, Step } from './calc';
-import type { Balances, Cart, Dated, Deal, Group, Line, OfferData, Ymd } from './types';
+import type { Balances, Cart, Dated, Deal, Group, Line, OfferData, Profile, Ymd } from './types';
 
 const DRAFT_KEY = 'mcd-calc:draft';
 const CART_KEY = 'mcd-calc:cart';
 const BAL_KEY = 'mcd-calc:balances';
+const PROFILE_KEY = 'mcd-calc:profile';
 // 相對路徑：部署在子路徑底下也讀得到
 const DATA_URL = `${import.meta.env.BASE_URL}data/offers.json`;
 
@@ -52,6 +55,7 @@ const state: {
   pickerCat: string;
   pickerQuery: string;
   rank: RankFilter;
+  profile: Profile;
 } = {
   repoData: null,
   data: null,
@@ -60,6 +64,8 @@ const state: {
   pickerCat: 'all',
   pickerQuery: '',
   rank: { query: '', currency: 'all', kind: 'all', sort: 'rate', affordable: false },
+  // 舊版存的設定可能缺欄位，補上預設值
+  profile: { ...DEFAULT_PROFILE, ...loadJson<Partial<Profile>>(PROFILE_KEY, {}) },
 };
 
 // 搜尋時「鷄／雞」、全半形空白、大小寫都視為一樣
@@ -182,7 +188,7 @@ function renderRank(data: OfferData, { today }: Settings) {
   const deals = new Map(data.deals.map((d) => [d.id, d]));
   const f = state.rank;
   const q = normalize(f.query);
-  const all = rankRedemptions(data, today);
+  const all = rankRedemptions(data, today, state.profile);
   const rows = all.filter((r) => {
     const red = r.redemption;
     if (f.currency !== 'all' && red.currency !== f.currency) return false;
@@ -230,7 +236,7 @@ function renderRank(data: OfferData, { today }: Settings) {
       const losing = row.perPointAlt !== null && row.perPointAlt <= 0;
       const altNote =
         row.altTotal !== null && row.listTotal !== null && row.altTotal < row.listTotal - 1e-9
-          ? `；最便宜現金價 ${money(row.altTotal)}（${esc(via)}）`
+          ? `；反推價值 ${money(row.altTotal)}（${esc(via)}）`
           : '';
       const width =
         row.usable && maxRate > 0 && row.rebateRate !== null
@@ -285,6 +291,18 @@ function dealBody(data: OfferData, items: ItemMap, d: Deal): string {
     </dl>`;
 }
 
+// 優惠的使用條件，以及它目前算不算進「價值」
+function conditionChips(d: Deal, today: Ymd): string {
+  const chips: string[] = [];
+  if (d.time === 'breakfast') chips.push('早餐時段');
+  if (d.time === 'regular') chips.push('正餐時段');
+  if (d.bulk) chips.push('一次買很多');
+  if (d.requires?.includes('line')) chips.push('LINE 隨買店取');
+  const html = chips.map((c) => `<span class="chip chip-muted">${c}</span>`).join('');
+  const counted = dealAllowed(d, today, state.profile, 'value');
+  return html + (isUsable(d, today) && !counted ? '<span class="chip chip-off">不算進價值</span>' : '');
+}
+
 const STATE_ORDER: Record<Status['state'], number> = {
   active: 0,
   always: 1,
@@ -309,7 +327,7 @@ function renderDeals(data: OfferData, { today, showInactive }: Settings) {
       ({ d, s }) => `
       <article class="deal ${s.state === 'active' || s.state === 'always' ? '' : 'is-dim'}">
         <h3>${esc(d.name)}</h3>
-        <p class="meta">${statusChip(d, today)}${unverified(d)}</p>
+        <p class="meta">${statusChip(d, today)}${conditionChips(d, today)}${unverified(d)}</p>
         ${dealBody(data, items, d)}
         ${d.note ? `<p class="note">${esc(d.note)}</p>` : ''}
         <p class="note">${esc(asOfText(d))} · ${esc(d.source ?? '')}</p>
@@ -320,12 +338,12 @@ function renderDeals(data: OfferData, { today, showInactive }: Settings) {
 
 function renderItems(data: OfferData, { today }: Settings) {
   const items = itemMap(data);
-  const best = bestCashPrices(data, today);
+  const best = solveValues(data, today, state.profile);
   const deals = new Map(data.deals.map((d) => [d.id, d]));
   $('items').innerHTML = data.items
     .map((it) => {
       const b = best.get(it.id);
-      const cheaper = b !== undefined && b.price < it.price - 1e-9;
+      const cheaper = b !== undefined && b.value < it.price - 1e-9;
       const partner = b?.partners.length
         ? `・配${b.partners.map((id) => items.get(id)?.name ?? id).join('、')}`
         : '';
@@ -342,7 +360,7 @@ function renderItems(data: OfferData, { today }: Settings) {
         <tr>
           <th scope="row">${esc(it.name)}${portion}</th>
           <td class="num">${money(it.price)}</td>
-          <td class="num ${cheaper ? 'is-cheaper' : ''}">${cheaper ? money(b.price) : '—'}${via}</td>
+          <td class="num ${cheaper ? 'is-cheaper' : ''}">${cheaper ? money(b.value) : '—'}${via}</td>
           <td class="src">
             ${esc(asOfText(it))} ${unverified(it)}
             ${it.conflict ? `<small class="conflict">價格不一致：${esc(it.conflict)}</small>` : ''}
@@ -485,7 +503,7 @@ function renderPlans(data: OfferData, { today }: Settings) {
     $('plans').innerHTML = '';
     return;
   }
-  const plan = planOrder(data, today, state.cart, state.balances);
+  const plan = planOrder(data, today, state.cart, state.balances, state.profile);
   let html = planCard(data, items, '只付現金', plan.cashOnly, plan.listTotal);
   if (plan.withPoints) {
     const { pointsUsed, cashSaved } = plan.withPoints;
@@ -595,6 +613,31 @@ async function main() {
     $(id).addEventListener('change', render);
   }
   $('controls').addEventListener('submit', (e) => e.preventDefault());
+
+  // 使用習慣：改了就存起來，整頁重算
+  const saveProfile = (patch: Partial<Profile>) => {
+    state.profile = { ...state.profile, ...patch };
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(state.profile));
+    } catch {
+      // 無痕模式等存不了的情況，只影響下次打開要重選
+    }
+    render();
+  };
+  setSeg($('ctl-time'), state.profile.time);
+  setSeg($('ctl-baseline'), state.profile.baseline);
+  input('ctl-bulk').checked = state.profile.bulk;
+  input('ctl-line').checked = Boolean(state.profile.channels.line);
+  onSeg($('ctl-time'), (v) => saveProfile({ time: v as Profile['time'] }));
+  onSeg($('ctl-baseline'), (v) => saveProfile({ baseline: v as Profile['baseline'] }));
+  input('ctl-bulk').addEventListener('change', (e) =>
+    saveProfile({ bulk: (e.target as HTMLInputElement).checked }),
+  );
+  input('ctl-line').addEventListener('change', (e) =>
+    saveProfile({
+      channels: { ...state.profile.channels, line: (e.target as HTMLInputElement).checked },
+    }),
+  );
 
   input('pick-search').addEventListener('input', (e) => {
     state.pickerQuery = (e.target as HTMLInputElement).value;

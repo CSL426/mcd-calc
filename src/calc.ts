@@ -11,12 +11,20 @@ import type {
   Item,
   Line,
   OfferData,
+  Profile,
   Promo,
   Redemption,
   Ymd,
 } from './types';
 
 export const EXPIRING_DAYS = 7;
+
+export const DEFAULT_PROFILE: Profile = {
+  time: 'any',
+  channels: {},
+  bulk: false,
+  baseline: 'everyday',
+};
 
 export function todayIn(timeZone = 'Asia/Taipei', now = new Date()): Ymd {
   // en-CA 的日期格式剛好是 YYYY-MM-DD
@@ -62,6 +70,25 @@ export function isUsable(entry: Dated, today: Ymd): boolean {
   return state === 'always' || state === 'active';
 }
 
+// 這個優惠符不符合使用者的習慣。
+// value：拿來反推「平常的價值」——大量購買、期間活動（依基準）都不算。
+// order：拿來推薦點法——只看時段和管道，真的點了 20 塊鷄塊就該用分享盒。
+export function dealAllowed(
+  deal: Deal,
+  today: Ymd,
+  profile: Profile,
+  purpose: 'value' | 'order',
+): boolean {
+  if (!isUsable(deal, today)) return false;
+  if (deal.time && profile.time !== 'any' && deal.time !== profile.time) return false;
+  if ((deal.requires ?? []).some((r) => !profile.channels[r])) return false;
+  if (purpose === 'value') {
+    if (deal.bulk && !profile.bulk) return false;
+    if (deal.period && profile.baseline === 'everyday') return false;
+  }
+  return true;
+}
+
 export type ItemMap = Map<string, Item>;
 
 export function itemMap(data: OfferData): ItemMap {
@@ -81,18 +108,6 @@ function sumList(items: ItemMap, lines: Line[]): number | null {
     total += p * qty;
   }
   return total;
-}
-
-// 一次優惠拿到的東西要怎麼拆錢：
-// 全部是同一類（同 portionGroup，例如大薯配小薯）就照份量拆，
-// 否則照牌價拆（可樂配蛋捲的份量沒辦法比）。
-function allocationWeights(items: ItemMap, lines: Line[]): number[] {
-  const its = lines.map(({ id }) => items.get(id));
-  const group = its[0]?.portionGroup;
-  const samePortion =
-    Boolean(group) &&
-    its.every((it) => it?.portionGroup === group && Number.isFinite(it?.portion));
-  return its.map((it) => (samePortion ? (it?.portion ?? 0) : (it?.price ?? 0)));
 }
 
 // 組可以寫成 ["a", "b"]（各一個）或 { ids: [...], qty: 2 }
@@ -145,97 +160,187 @@ export function dealSelections(items: ItemMap, deal: Deal): Selection[] {
   return out;
 }
 
-function allocate(items: ItemMap, { lines, paid }: Selection): [string, number][] {
-  const weights = allocationWeights(items, lines);
-  const total = lines.reduce((s, l, i) => s + weights[i] * (l.qty ?? 1), 0);
-  if (!total) return [];
-  return lines.map((l, i) => [l.id, (paid * weights[i]) / total]);
-}
+// ── 價值反推 ──
+// 每個優惠的每種拿法都是一條限制：拿到的東西價值加總 ≤ 實付。
+// 解法（水位法）：
+//   1. 錨點：同一樣東西買一送一（中可配中可 $38）直接定成 $19。
+//   2. 其餘品項的價值從 0 起按牌價比例一起往上漲，哪條限制先「滿」，
+//      裡面還在漲的品項就停在那裡；漲到牌價為止。
+//   這樣已經被錨定的飲料會先停住，1+1 剩下的錢自然留給漢堡（50 − 19 = 31），
+//   和「先算出飲料、再拿去扣其他優惠」的手算結果一樣，而且全部優惠同時一致。
+//   3. 小份不超過大份：大一號的價值比較低時，小的跟著它。
 
-// 同類搭配：同一樣東西（中可買一送一）、同一種的不同大小、或份量可比的同類（大薯配小薯）
-function sameKind(items: ItemMap, aId: string, bId: string): boolean {
-  if (aId === bId) return true;
-  const a = items.get(aId);
-  const b = items.get(bId);
-  if (a?.sizeGroup && a.sizeGroup === b?.sizeGroup) return true;
-  return Boolean(a?.portionGroup) && a?.portionGroup === b?.portionGroup;
-}
-
-export interface CashPrice {
-  price: number;
+export interface ValueInfo {
+  value: number;
+  // 決定這個價值的優惠；null 代表沒有優惠壓得到，就是牌價
   via: string | null;
+  // 同一組拿法裡的其他品項
   partners: string[];
-  // 價格其實來自大一號的品項（大的反而比較便宜時）
+  // 價值來自大一號的品項
   upsize?: string;
 }
 
-// 每個品項「不花點數時，最便宜可以多少錢拿到一份」。前提：已經有甜心卡。
-// 同一個優惠裡如果有同類搭配（大薯配小薯），就用那一組照份量拆，
-// 不去挑「大薯配美式」這種只是為了讓數字變小的搭配；沒有同類搭配才取最有利的。
-export function bestCashPrices(data: OfferData, today: Ymd): Map<string, CashPrice> {
-  const items = itemMap(data);
-  const best = new Map<string, CashPrice>();
-  const offer = (id: string, price: number, via: string | null, partners: string[]) => {
-    const cur = best.get(id);
-    if (!cur || price < cur.price - 1e-9) best.set(id, { price, via, partners });
-  };
-
-  for (const it of data.items) {
-    if (Number.isFinite(it.price)) offer(it.id, it.price, null, []);
-  }
-  for (const deal of data.deals) {
-    if (!isUsable(deal, today)) continue;
-    const perItem = new Map<string, { unit: number; partners: string[]; preferred: boolean }[]>();
-    for (const sel of dealSelections(items, deal)) {
-      for (const [i, [id, unit]] of allocate(items, sel).entries()) {
-        // 用位置排除自己那一行；用 id 排除的話，中可配中可會連搭配的那杯一起被刪掉
-        const partners = sel.lines.filter((_, j) => j !== i).map((l) => l.id);
-        const preferred = partners.some((p) => sameKind(items, id, p));
-        const list = perItem.get(id) ?? [];
-        list.push({ unit, partners, preferred });
-        perItem.set(id, list);
-      }
-    }
-    for (const [id, cands] of perItem) {
-      const pool = cands.some((c) => c.preferred) ? cands.filter((c) => c.preferred) : cands;
-      const pick = pool.reduce((a, b) => (b.unit < a.unit ? b : a));
-      offer(id, pick.unit, deal.id, pick.partners);
-    }
-  }
-  return applyUpsize(data.items, best);
+interface Constraint {
+  dealId: string;
+  lines: { id: string; qty: number }[];
+  paid: number;
 }
 
-// 大一號反而比較便宜時（甜心卡中杯買一送一 $19，小杯牌價 $33），
-// 沒有人會花 $33 買小杯，所以小的價值不超過任何更大份量的實際最低價
-function applyUpsize(items: Item[], best: Map<string, CashPrice>): Map<string, CashPrice> {
-  const groups = new Map<string, Item[]>();
-  for (const it of items) {
-    if (!it.sizeGroup || !Number.isFinite(it.sizeRank)) continue;
-    groups.set(it.sizeGroup, [...(groups.get(it.sizeGroup) ?? []), it]);
+function mergeLines(lines: Line[]): { id: string; qty: number }[] {
+  const m = new Map<string, number>();
+  for (const { id, qty = 1 } of lines) m.set(id, (m.get(id) ?? 0) + qty);
+  return [...m].map(([id, qty]) => ({ id, qty }));
+}
+
+export function solveValues(
+  data: OfferData,
+  today: Ymd,
+  profile: Profile = DEFAULT_PROFILE,
+): Map<string, ValueInfo> {
+  const items = itemMap(data);
+  const constraints: Constraint[] = [];
+  for (const deal of data.deals) {
+    if (!dealAllowed(deal, today, profile, 'value')) continue;
+    for (const sel of dealSelections(items, deal)) {
+      // 沒省到錢的拿法永遠不會比牌價先滿，不用放進來
+      if (sel.saved <= 1e-9) continue;
+      constraints.push({ dealId: deal.id, lines: mergeLines(sel.lines), paid: sel.paid });
+    }
   }
-  const out = new Map(best);
+
+  const fixed = new Map<string, ValueInfo>();
+  const list = (id: string) => priceOf(items, id) ?? 0;
+
+  // 大小關係：small 不超過 large
+  const upsizePairs: { small: string; large: string }[] = [];
+  const groups = new Map<string, Item[]>();
+  for (const it of data.items) {
+    if (it.sizeGroup && Number.isFinite(it.sizeRank)) {
+      groups.set(it.sizeGroup, [...(groups.get(it.sizeGroup) ?? []), it]);
+    }
+  }
   for (const members of groups.values()) {
-    for (const small of members) {
-      for (const big of members) {
-        if ((big.sizeRank ?? 0) <= (small.sizeRank ?? 0)) continue;
-        const cur = out.get(small.id);
-        const cand = best.get(big.id);
-        if (cur && cand && cand.price < cur.price - 1e-9) {
-          out.set(small.id, { ...cand, upsize: big.id });
+    for (const s of members) {
+      for (const l of members) {
+        if ((l.sizeRank ?? 0) > (s.sizeRank ?? 0)) upsizePairs.push({ small: s.id, large: l.id });
+      }
+    }
+  }
+
+  // 水位法：pending 裡的品項價值 = level × weight，一起往上漲到 cap；
+  // 哪條限制先滿（或碰到大小關係），裡面還在漲的品項就停在那裡。
+  const fill = (
+    pending: Set<string>,
+    active: Constraint[],
+    weight: (id: string) => number,
+    capLevel: (id: string) => number,
+  ) => {
+    const valueAt = (id: string, lv: number) => fixed.get(id)?.value ?? lv * weight(id);
+    let level = 0;
+    // 每一輪至少固定一個品項
+    for (let guard = 0; pending.size && guard <= data.items.length + 1; guard++) {
+      let next = Infinity;
+      let binding: Constraint[] = [];
+      let upsizeHits: { small: string; large: string }[] = [];
+      let capHits: string[] = [];
+      // 記下最先發生的事件（同時發生的一起記）
+      const consider = (lv: number, record: () => void) => {
+        if (lv < next - 1e-12) {
+          next = lv;
+          binding = [];
+          upsizeHits = [];
+          capHits = [];
+        }
+        if (Math.abs(lv - next) <= 1e-12) record();
+      };
+
+      for (const id of pending) consider(capLevel(id), () => capHits.push(id));
+      for (const c of active) {
+        let rising = 0;
+        let rest = c.paid;
+        for (const { id, qty } of c.lines) {
+          if (pending.has(id)) rising += qty * weight(id);
+          else rest -= qty * valueAt(id, level);
+        }
+        if (rising > 0) consider(Math.max(level, rest / rising), () => binding.push(c));
+      }
+      for (const p of upsizePairs) {
+        if (!pending.has(p.small) || pending.has(p.large) || !weight(p.small)) continue;
+        const lv = Math.max(level, valueAt(p.large, level) / weight(p.small));
+        consider(lv, () => upsizeHits.push(p));
+      }
+      if (!Number.isFinite(next)) break;
+
+      level = next;
+      for (const id of capHits) {
+        if (!pending.has(id)) continue;
+        fixed.set(id, { value: list(id), via: null, partners: [] });
+        pending.delete(id);
+      }
+      for (const c of binding) {
+        for (const { id } of c.lines) {
+          if (!pending.has(id)) continue;
+          fixed.set(id, {
+            value: Math.min(list(id), level * weight(id)),
+            via: c.dealId,
+            partners: c.lines.filter((l) => l.id !== id).map((l) => l.id),
+          });
+          pending.delete(id);
         }
       }
+      for (const p of upsizeHits) {
+        const big = fixed.get(p.large);
+        if (!pending.has(p.small) || !big) continue;
+        fixed.set(p.small, { ...big, upsize: p.large });
+        pending.delete(p.small);
+      }
     }
+  };
+
+  // 1. 錨點：有「同一樣東西買一送一」的品項（甜心卡中杯飲料）。
+  //    只在它們彼此之間解，價值「等速」上升：任何一杯 $38 的都能換到另一杯，
+  //    所以這群飲料會一起停在 $19，而不是牌價高的先漲比較多。
+  const anchorIds = new Set(
+    constraints
+      .filter((c) => c.lines.length === 1 && c.lines[0].qty >= 2)
+      .map((c) => c.lines[0].id),
+  );
+  if (anchorIds.size) {
+    fill(
+      new Set(anchorIds),
+      constraints.filter((c) => c.lines.every((l) => anchorIds.has(l.id))),
+      () => 1,
+      (id) => list(id),
+    );
+    // 錨點沒被任何限制壓到（停在牌價）就不算錨點，留給下一階段
+    for (const id of anchorIds) if (fixed.get(id)?.via === null) fixed.delete(id);
   }
-  return out;
+
+  // 2. 其餘品項按牌價比例上升，最高到牌價
+  const rest = new Set(
+    data.items.filter((it) => Number.isFinite(it.price) && !fixed.has(it.id)).map((it) => it.id),
+  );
+  fill(rest, constraints, (id) => list(id), () => 1);
+
+  // 3. 小份不超過大份（錨點和水位都跑完後再收一次）
+  for (const p of upsizePairs) {
+    const s = fixed.get(p.small);
+    const l = fixed.get(p.large);
+    if (s && l && l.value < s.value - 1e-9) fixed.set(p.small, { ...l, upsize: p.large });
+  }
+  return fixed;
 }
 
-// 點數兌換的期間折扣（例如週年慶 8 折），同一筆兌換取最低的倍率
+// 點數兌換的期間折扣（例如週年慶 8 折），同一筆兌換取最低的倍率。
+// 價值基準是「只看常駐」時，期間的點數折扣也不算。
 export function pointsMultiplier(
   data: OfferData,
   redemption: Redemption,
   today: Ymd,
+  profile: Profile = DEFAULT_PROFILE,
 ): { multiplier: number; promo: Promo | null } {
   let best: { multiplier: number; promo: Promo | null } = { multiplier: 1, promo: null };
+  if (profile.baseline === 'everyday') return best;
   for (const promo of data.promos ?? []) {
     if (promo.currency !== redemption.currency || !isUsable(promo, today)) continue;
     if ((promo.excludeRedemptions ?? []).includes(redemption.id)) continue;
@@ -266,41 +371,33 @@ export interface RedemptionValue {
 export function valueRedemption(
   data: OfferData,
   redemption: Redemption,
-  cashPrices: Map<string, CashPrice>,
+  values: Map<string, ValueInfo>,
   today: Ymd,
-  solve?: Solver,
+  profile: Profile = DEFAULT_PROFILE,
 ): RedemptionValue {
   const items = itemMap(data);
   const currency = data.currencies.find((c) => c.id === redemption.currency);
-  const { multiplier, promo } = pointsMultiplier(data, redemption, today);
+  const { multiplier, promo } = pointsMultiplier(data, redemption, today, profile);
   const points = redemption.points * multiplier;
   const cash = redemption.cash ?? 0;
   const listTotal = sumList(items, redemption.items);
 
+  // 反推出來的價值全部優惠同時一致，所以多品項直接相加就是合理的總價值
   let altTotal: number | null = 0;
   const viaDeals = new Set<string>();
   let partners: string[] = [];
   let upsize: string | undefined;
-  const units = redemption.items.reduce((s, l) => s + (l.qty ?? 1), 0);
-  if (units > 1 && solve) {
-    // 換套餐這類多品項的：各品項最低分攤價相加是買不到的價格，
-    // 要用點餐推薦算出「真的去買這幾樣」最少要付多少
-    const cart: Cart = {};
-    for (const { id, qty = 1 } of redemption.items) cart[id] = (cart[id] ?? 0) + qty;
-    const plan = solve(cart);
-    altTotal = Number.isFinite(plan.paid) ? plan.paid : null;
-    for (const st of plan.steps) if (st.kind === 'deal') viaDeals.add(st.deal.id);
-  } else {
-    for (const { id, qty = 1 } of redemption.items) {
-      const best = cashPrices.get(id);
-      if (!best) {
-        altTotal = null;
-        break;
-      }
-      altTotal += best.price * qty;
-      if (best.via) viaDeals.add(best.via);
-      partners = best.partners;
-      upsize = best.upsize;
+  for (const { id, qty = 1 } of redemption.items) {
+    const v = values.get(id);
+    if (!v) {
+      altTotal = null;
+      break;
+    }
+    altTotal += v.value * qty;
+    if (v.via) viaDeals.add(v.via);
+    if (redemption.items.length === 1) {
+      partners = v.partners;
+      upsize = v.upsize;
     }
   }
 
@@ -334,14 +431,17 @@ export interface RankRow extends RedemptionValue {
   usable: boolean;
 }
 
-export function rankRedemptions(data: OfferData, today: Ymd): RankRow[] {
-  const cashPrices = bestCashPrices(data, today);
-  const solve = cashPlanner(data, today);
+export function rankRedemptions(
+  data: OfferData,
+  today: Ymd,
+  profile: Profile = DEFAULT_PROFILE,
+): RankRow[] {
+  const values = solveValues(data, today, profile);
   const rows: RankRow[] = data.redemptions.map((r) => ({
     redemption: r,
     status: entryStatus(r, today),
     usable: isUsable(r, today),
-    ...valueRedemption(data, r, cashPrices, today, solve),
+    ...valueRedemption(data, r, values, today, profile),
   }));
   // 不同點數的「每點價值」尺度差很多，跨幣別排序要用回饋率；同幣別時兩者順序一樣
   const key = (row: RankRow) => (row.rebateRate === null ? -Infinity : row.rebateRate);
@@ -404,9 +504,10 @@ export function validateData(input: unknown): string[] {
   const d = data as any;
   const ids = new Set<string>(d.items.map((it: Item) => it.id));
   const currencyIds = new Set<string>(d.currencies.map((c: Currency) => c.id));
-  const dateOk = (v: unknown) => v == null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v));
-  const checkIds = (where: string, list: string[] | undefined) => {
-    for (const id of list ?? []) {
+  const dateOk = (v: unknown) =>
+    v == null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v));
+  const checkIds = (where: string, idList: string[] | undefined) => {
+    for (const id of idList ?? []) {
       if (!ids.has(id)) errors.push(`${where} 用到不存在的品項 ${id}`);
     }
   };
@@ -420,6 +521,9 @@ export function validateData(input: unknown): string[] {
   for (const deal of d.deals) {
     const where = `優惠 ${deal.id}`;
     checkDates(where, deal);
+    if (deal.time !== undefined && !['breakfast', 'regular'].includes(deal.time)) {
+      errors.push(`${where} 的 time 要是 breakfast 或 regular`);
+    }
     if (deal.type === 'bundle') checkIds(where, (deal.items ?? []).map((l: Line) => l.id));
     else if (deal.type === 'combo') {
       if (!Array.isArray(deal.groups)) errors.push(`${where} 需要 groups 陣列`);
@@ -503,11 +607,11 @@ function minus(cart: Cart, lines: Line[]): Cart {
   return out;
 }
 
-// 所有現在能用、而且真的有省到錢的優惠拿法
-function usableSelections(data: OfferData, today: Ymd) {
+// 現在能用、符合時段與管道、而且真的有省到錢的優惠拿法
+function orderSelections(data: OfferData, today: Ymd, profile: Profile) {
   const items = itemMap(data);
   return data.deals
-    .filter((d) => isUsable(d, today))
+    .filter((d) => dealAllowed(d, today, profile, 'order'))
     .flatMap((deal) =>
       dealSelections(items, deal)
         .filter((s) => s.saved > 1e-9)
@@ -515,9 +619,9 @@ function usableSelections(data: OfferData, today: Ymd) {
     );
 }
 
-function cashPlanner(data: OfferData, today: Ymd): Solver {
+function cashPlanner(data: OfferData, today: Ymd, profile: Profile): Solver {
   const items = itemMap(data);
-  const sels = usableSelections(data, today);
+  const sels = orderSelections(data, today, profile);
   const memo = new Map<string, Plan>();
 
   const solve: Solver = (cart) => {
@@ -566,9 +670,10 @@ export function planOrder(
   today: Ymd,
   cart: Cart,
   balances: Balances = {},
+  profile: Profile = DEFAULT_PROFILE,
 ): OrderPlan {
   const items = itemMap(data);
-  const solve = cashPlanner(data, today);
+  const solve = cashPlanner(data, today, profile);
   const clean: Cart = Object.fromEntries(
     Object.entries(cart).filter(([id, q]) => q > 0 && items.has(id)),
   );
@@ -578,11 +683,12 @@ export function planOrder(
   );
   const cashOnly = solve(clean);
 
-  // 能用的兌換：在期間內、點數夠、品項在想吃的清單裡
+  // 點餐時用當天真的能用的點數折扣，不受「價值基準」影響
+  const orderProfile: Profile = { ...profile, baseline: 'current' };
   const redeems = data.redemptions
     .filter((r) => isUsable(r, today) && (balances[r.currency] ?? 0) > 0)
     .map((r) => {
-      const { multiplier, promo } = pointsMultiplier(data, r, today);
+      const { multiplier, promo } = pointsMultiplier(data, r, today, orderProfile);
       return { r, promo, points: Math.round(r.points * multiplier) };
     })
     .filter((x) => x.points <= balances[x.r.currency] && fits(clean, x.r.items));

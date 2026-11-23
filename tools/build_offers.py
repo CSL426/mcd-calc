@@ -197,7 +197,44 @@ def build_items():
     return items
 
 
+# 優惠的使用條件，用來判斷「平常會不會這樣點」：
+#   time    — breakfast（10:30 前）／regular（10:30 後的正餐時段）
+#   bulk    — 要一次買很多（分享盒、買 6 送 2），平常一個人不會這樣點
+#   requires — 要特定管道（line = LINE 隨買店取）
+#   period  — 期間限定活動；價值基準選「只看常駐」時不算
+T_REGULAR = {"time": "regular"}
+T_BREAKFAST = {"time": "breakfast"}
+DEAL_FLAGS = {
+    **{k: T_REGULAR for k in ["value-meal-a", "value-meal-b", "value-meal-c", "value-meal-d",
+                            "value-meal-e", "one-plus-one-50", "one-plus-one-69"]},
+    "value-meal-seaweed": {**T_REGULAR, "period": True},
+    **{k: T_BREAKFAST for k in ["breakfast-hash-brown", "breakfast-nuggets",
+                              "breakfast-americano", "breakfast-drink"]},
+    "breakfast-avocado": {**T_BREAKFAST, "period": True},
+    "truffle-combo": {**T_REGULAR, "period": True},
+    "halloween-ice": {**T_REGULAR, "period": True},
+    "halloween-pie": {**T_REGULAR, "period": True},
+    "truffle-share-box": {**T_REGULAR, "period": True, "bulk": True},
+    **{k: {**T_REGULAR, "period": True, "bulk": True}
+       for k in ["share-nuggets-20-seaweed", "share-nuggets-30-seaweed", "share-wings-seaweed"]},
+    **{k: {**T_REGULAR, "bulk": True}
+       for k in ["share-nuggets-20", "share-nuggets-30", "share-wings", "share-crispy",
+                 "share-nuggets-crispy"]},
+    **{k: {"period": True, "bulk": True, "requires": ["line"]}
+       for k in ["line-gold-americano-3for3", "line-caramel-6for2"]},
+    **{k: {"period": True} for k in ["anniv-wings-bogo", "anniv-hashbrown-bogo"]},
+    "anniv-meal-fries": {**T_REGULAR, "period": True},
+}
+
+
 def build_deals():
+    deals = _deals()
+    for d in deals:
+        d.update(DEAL_FLAGS.get(d["id"], {}))
+    return deals
+
+
+def _deals():
     vm = "主餐 + 中杯 $38 飲料 + {}，套餐價 = 主餐單點 + ${}（折 ${}）"
     fries_m, fries_l = "薯條-中", "薯條-大"
     n10 = "麥克雞塊-10塊"
