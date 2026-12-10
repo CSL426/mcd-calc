@@ -7,7 +7,8 @@
 比較麥當勞點數（M Point、點點卡）每一點實際值多少錢，並把套餐、1+1、甜心卡、分享盒、
 期間限定的買幾送幾算進去。前提是已經有甜心卡。
 
-TypeScript + Vite（不用框架），正式環境是一個 Docker container：nginx 直接提供打包好的靜態檔。
+TypeScript + Vite（不用框架），打包後全是靜態檔，放在 Cloudflare Workers Static Assets：
+<https://mcd-calc.spark-cs-liao.workers.dev>
 
 ## 開發
 
@@ -19,42 +20,30 @@ pnpm typecheck
 pnpm build        # 輸出到 dist/
 ```
 
-## Docker
+## 部署
+
+Cloudflare Workers Static Assets（只有靜態檔、沒有 Worker 程式），免費、不限請求數、沒有冷啟動。
+
+- `wrangler.jsonc`：送 `dist/` 的內容，沒有自訂網域，用 `workers.dev` 網址。
+- `public/_headers`：`/assets/` 長期快取（檔名帶 hash），頁面和 `/data/` 一律 `no-cache`（優惠資料要隨時能更新），
+  另加 `nosniff` 與 `Referrer-Policy`。打包時複製進 `dist/`，Cloudflare 讀它設定回應標頭，檔案本身不會公開。
+- 部署由 Cloudflare 後台連動 GitHub（Workers Builds），GitHub 上不存任何 Cloudflare 金鑰：
+  推到 `main` 時 Cloudflare 自己 clone、跑 `pnpm test && pnpm build`（測試沒過就不上線），再 `npx wrangler deploy`。
+  其他分支會產生預覽網址。Node 版本讀 `.node-version`，pnpm 版本讀 `package.json` 的 `packageManager`。
+- Cloudflare 後台的設定（Workers & Pages → mcd-calc → Settings → Build）：Build command `pnpm test && pnpm build`、
+  Deploy command `npx wrangler deploy`、Root directory `/`、沒有環境變數。部署用的 API token 由 Cloudflare 自動建立
+  （名稱「mcd-calc build token」），只存在 Cloudflare 內。
+
+本機看打包後的樣子（含 `_headers`）：
 
 ```
-docker compose build
-docker compose up -d   # http://localhost:8080，改 port 用 WEB_PORT=xxxx
+pnpm build
+npx wrangler dev      # http://localhost:8787
 ```
 
-Dockerfile 分兩段：`builder`（Node 26 LTS + pnpm，跑測試和打包，測試沒過就不出 image）→
-`runner`（nginx 1.30 stable，只放 `dist/` 和 `nginx.conf`）。
-nginx 對 `/assets/` 長期快取（檔名帶 hash），`/data/` 和頁面本身 `no-cache`，健康檢查在 `/health`。
+## CI
 
-## CI/CD
-
-`.github/workflows/ci.yml`：
-
-- 每次 push 和 PR：型別檢查 → 測試 → 打包。
-- 推到 `main` 且上面全過：build image，推到 `ghcr.io/csl426/mcd-calc`（公開，標籤 `latest` 和短 commit hash）。
-- 接著部署到 Cloud Run（`asia-east1`）：用 image digest 部署，`min-instances=0`（沒人用不收錢）、
-  `max-instances=1`（費用上限），部署後打 `/health` 確認。Cloud Run 直接拉 ghcr.io 的公開 image，
-  GCP 上不存 image。repo 還沒設 GCP 變數時，部署這段會自動跳過。
-
-### 第一次設定 Cloud Run
-
-小專案共用作品集的 GCP 專案 `csl-portfolio`，各自一個 Cloud Run 服務。在已經 `gcloud auth login`
-的機器上跑一次：
-
-```
-PROJECT_ID=csl-portfolio SA_NAME=mcd-calc-deployer PROVIDER=github-oidc-mcd-calc bash tools/gcp-setup.sh
-```
-
-它會啟用 API、建這個 repo 專用的部署 service account，並在既有的 WIF pool 加一個只允許這個 repo 的
-provider（不改同專案其他服務的設定，GitHub 上不存任何 GCP 金鑰）。要開獨立專案的話改給新的
-`PROJECT_ID` 和 `BILLING_ACCOUNT`。最後印出三個值，設成 repo 的 Actions variables：
-`GCP_PROJECT_ID`、`GCP_SA_EMAIL`、`GCP_WIF_PROVIDER`。之後每次推到 `main` 就會自動部署。
-
-建議另外在 GCP 帳單設一個低額預算警示。預算警示只寄信、不會停止扣款，費用上限靠 `max-instances=1`。
+`.github/workflows/ci.yml`：每次 push 和 PR 跑型別檢查 → 測試 → 打包。只做檢查，不負責部署。
 
 ## 目錄
 

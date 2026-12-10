@@ -4,6 +4,9 @@
 {
   "name": "mcd-calc",
   "compatibility_date": "2026-12-10",
+  // 正式網址 mcd-calc.<子網域>.workers.dev；非 main 分支的 Cloudflare 打包會給預覽網址
+  "workers_dev": true,
+  "preview_urls": true,
   "assets": {
     "directory": "./dist"
   }
