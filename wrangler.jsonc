@@ -1,0 +1,10 @@
+// 只有靜態檔、沒有 Worker 程式：請求全由 Cloudflare 直接送檔，免費且不限量。
+// 快取與安全標頭寫在 public/_headers。部署由 Cloudflare 後台連動 GitHub（Workers Builds），
+// 設定見 README「部署」。
+{
+  "name": "mcd-calc",
+  "compatibility_date": "2026-12-10",
+  "assets": {
+    "directory": "./dist"
+  }
+}

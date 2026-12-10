@@ -1,0 +1,13 @@
+# Cloudflare Workers Static Assets 的回應標頭。這個檔案本身不會被公開送出。
+# 同一路徑符合多條規則時，同名標頭會串接，所以 /assets/ 要先用「! Cache-Control」拿掉上面那條。
+
+# 頁面與 /data/ 的優惠資料要隨時能更新，每次都跟伺服器確認
+/*
+  Cache-Control: no-cache
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# Vite 打包出來的檔名帶 hash，內容一變檔名就變，可以放心長期快取
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable

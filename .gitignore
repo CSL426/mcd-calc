@@ -3,3 +3,4 @@ dist/
 .worktree/
 .remember
 .claude/
+.wrangler/
