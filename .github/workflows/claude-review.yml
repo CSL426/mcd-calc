@@ -1,0 +1,15 @@
+name: Claude Review
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+
+jobs:
+  review:
+    uses: CSL426/pr-review/.github/workflows/review.yml@main
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    with:
+      about: 計算麥當勞點數每點值多少錢的靜態網頁（TypeScript＋Vite），不收使用者資料。最怕價格、點數或優惠組合算錯，讓人選到不划算的方案。
