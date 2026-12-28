@@ -7,6 +7,8 @@
   // 正式網址 mcd-calc.<子網域>.workers.dev；非 main 分支的 Cloudflare 打包會給預覽網址
   "workers_dev": true,
   "preview_urls": true,
+  // 分支預覽用 `wrangler preview`，少了這個區塊會直接失敗；內容可以是空的
+  "previews": {},
   "assets": {
     "directory": "./dist"
   }
